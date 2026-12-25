@@ -47,18 +47,22 @@ function showStatus(message, autoHideMs = 4200) {
 }
 
 function createRenderer() {
-  try {
-    const renderer = new THREE.WebGLRenderer({
-      canvas,
-      antialias: true,
-      powerPreference: 'high-performance',
-    });
-    return renderer;
-  } catch (error) {
-    console.error('WebGL initialization failed:', error);
-    fallbackEl.hidden = false;
-    return null;
+  const attempts = [
+    { canvas, antialias: true, powerPreference: 'high-performance' },
+    { canvas, antialias: true },
+    { canvas, antialias: false, failIfMajorPerformanceCaveat: false },
+  ];
+  let lastError = null;
+  for (const options of attempts) {
+    try {
+      return new THREE.WebGLRenderer(options);
+    } catch (error) {
+      lastError = error;
+    }
   }
+  console.error('WebGL initialization failed:', lastError);
+  fallbackEl.hidden = false;
+  return null;
 }
 
 function loadImage(src) {
