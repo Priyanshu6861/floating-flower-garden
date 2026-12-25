@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#02030a">
+  <title>Floating Flower Garden</title>
+  <meta name="description" content="A night-sky heart-shaped flower garden where twinkling fairy-light blossoms and butterflies rise to weave a living floral portrait.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='88'>🌸</text></svg>">
+</head>
+<body>
+  <canvas id="scene" aria-label="Interactive 3D Floating Flower Garden"></canvas>
+
+  <nav class="hud" aria-label="Garden controls">
+    <button id="replay" type="button" class="pill">Replay</button>
+    <button id="toggle-mode" type="button" class="pill" aria-pressed="true">Garden</button>
+    <label class="pill file-pill">
+      Try another photo
+      <input id="photo-input" type="file" accept="image/*">
+    </label>
+    <button id="detail-btn" type="button" class="pill pill-subtle" aria-label="Change flower detail level">
+      Detail: Balanced
+    </button>
+  </nav>
+
+  <p id="status" class="status" role="status" aria-live="polite" hidden></p>
+
+  <p class="hint" id="hint">Drag to orbit · Scroll to zoom</p>
+
+  <div id="fallback" class="fallback" hidden>
+    <h1>Floating Flower Garden</h1>
+    <p>This experience needs WebGL enabled in your browser. Please try a modern browser with hardware acceleration turned on.</p>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

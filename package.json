@@ -1,0 +1,19 @@
+{
+  "name": "floating-flower-garden",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A night-sky heart-shaped flower garden where twinkling blossoms and butterflies rise and weave into a living floral portrait.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^6.2.0"
+  }
+}
