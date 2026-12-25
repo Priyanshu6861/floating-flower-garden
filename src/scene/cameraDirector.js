@@ -34,6 +34,8 @@ export function createCameraDirector(camera, controls, cameraConfig, timeline, p
 
   const spiralPos = new THREE.Vector3();
   const targetLook = new THREE.Vector3();
+  const viewGoalPosition = new THREE.Vector3();
+  const viewGoalTarget = new THREE.Vector3();
 
   let phase = 'spiral'; // 'spiral' | 'rising' | 'free'
   let phaseStart = performance.now();
@@ -45,6 +47,23 @@ export function createCameraDirector(camera, controls, cameraConfig, timeline, p
     height: cameraConfig.portraitHeight,
   };
   let onControlReady = null;
+  let viewAnimating = false;
+
+  function setViewFraming(showPortrait) {
+    if (showPortrait) {
+      const framing = computePortraitFraming(camera, portraitDimensions, cameraConfig.portraitCenterY);
+      viewGoalPosition.copy(framing.position);
+      viewGoalTarget.copy(framing.target);
+    } else {
+      const halfVertical = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+      const distance = Math.max(16.5, 7 / (halfVertical * Math.max(camera.aspect, 0.35)));
+      viewGoalTarget.set(0, 1.55, 2.7);
+      viewGoalPosition.set(0, 1.55 + distance * 0.48, 2.7 + distance * 0.877);
+    }
+
+    viewAnimating = true;
+    controls.enabled = false;
+  }
 
   function applySpiral(t) {
     const k = THREE.MathUtils.clamp(t / spiralDuration, 0, 1);
@@ -63,15 +82,28 @@ export function createCameraDirector(camera, controls, cameraConfig, timeline, p
     phaseStart = performance.now();
     gather = 0;
     desiredGather = hasPortrait ? 1 : 0;
+    viewAnimating = false;
     controls.enabled = false;
   }
 
   function setMode(showPortrait) {
     desiredGather = showPortrait ? 1 : 0;
+    if (phase === 'free') {
+      setViewFraming(showPortrait);
+    }
   }
 
   function setPortraitDimensions(dims) {
     portraitDimensions = dims;
+    if (phase === 'free' && desiredGather > 0.5) {
+      setViewFraming(true);
+    }
+  }
+
+  function refreshViewFraming() {
+    if (phase === 'free') {
+      setViewFraming(desiredGather > 0.5);
+    }
   }
 
   function setOnControlReady(cb) {
@@ -93,7 +125,7 @@ export function createCameraDirector(camera, controls, cameraConfig, timeline, p
         } else {
           phase = 'free';
           controls.target.set(0, 0.45, 0);
-          controls.enabled = true;
+          setViewFraming(desiredGather > 0.5);
           onControlReady?.();
         }
       }
@@ -115,7 +147,11 @@ export function createCameraDirector(camera, controls, cameraConfig, timeline, p
         phase = 'free';
         camera.position.copy(framing.position);
         controls.target.copy(framing.target);
-        controls.enabled = true;
+        if (desiredGather < 0.5) {
+          setViewFraming(false);
+        } else {
+          controls.enabled = true;
+        }
         onControlReady?.();
       }
       return gather;
@@ -129,7 +165,23 @@ export function createCameraDirector(camera, controls, cameraConfig, timeline, p
       gather = Math.max(desiredGather, gather - rate);
     }
 
-    controls.update();
+    if (viewAnimating) {
+      const blend = 1 - Math.exp(-dt * 3.2);
+      camera.position.lerp(viewGoalPosition, blend);
+      controls.target.lerp(viewGoalTarget, blend);
+      camera.lookAt(controls.target);
+      if (camera.position.distanceToSquared(viewGoalPosition) < 0.001
+        && controls.target.distanceToSquared(viewGoalTarget) < 0.001) {
+        camera.position.copy(viewGoalPosition);
+        controls.target.copy(viewGoalTarget);
+        camera.lookAt(controls.target);
+        controls.enabled = true;
+        controls.update();
+        viewAnimating = false;
+      }
+    } else {
+      controls.update();
+    }
     return gather;
   }
 
@@ -137,6 +189,7 @@ export function createCameraDirector(camera, controls, cameraConfig, timeline, p
     startReplay,
     setMode,
     setPortraitDimensions,
+    refreshViewFraming,
     setOnControlReady,
     update,
     getDesiredMode() {

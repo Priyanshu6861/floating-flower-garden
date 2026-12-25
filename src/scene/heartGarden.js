@@ -25,11 +25,11 @@ export function createHeartGarden(scene, config) {
   const col = [];
   const dat = []; // size, atlasCell, phaseSeed, role (-1 meadow, 0 heart, 1 rim)
 
-  const addFlower = (x, y, z, hex, size, role) => {
+  const addFlower = (x, y, z, hex, size, role, variant = Math.floor(rng() * 4)) => {
     const color = new THREE.Color(hex);
     pos.push(x, y, z);
     col.push(color.r, color.g, color.b);
-    dat.push(size, Math.floor(rng() * 4), rng(), role);
+    dat.push(size, variant, rng(), role);
   };
 
   // White luminous border following the heart curve.
@@ -42,7 +42,28 @@ export function createHeartGarden(scene, config) {
       rimColour,
       0.48 + rng() * 0.1,
       1,
+      2,
     );
+  }
+
+  // Two rose-rich rows echo the heart shape just beyond its luminous inner rim.
+  for (let row = 0; row < 2; row++) {
+    const scale = heartSize + 0.38 + row * 0.36;
+    const count = 360 + row * 48;
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2;
+      const [hx, hz] = heartPoint(angle, scale);
+      const color = flowerColours[Math.floor(rng() * flowerColours.length)];
+      addFlower(
+        hx + (rng() - 0.5) * 0.14,
+        0.25 + rng() * 0.12,
+        hz + (rng() - 0.5) * 0.14,
+        color,
+        0.34 + rng() * 0.13,
+        1,
+        row === 0 ? 1 : 3,
+      );
+    }
   }
 
   // Colorful fairy-light flowers inside the heart contour.
@@ -52,9 +73,26 @@ export function createHeartGarden(scene, config) {
       x,
       0.14 + rng() * 0.28,
       z,
-      flowerColours[n % flowerColours.length],
+      flowerColours[Math.floor(rng() * flowerColours.length)],
       0.32 + rng() * 0.2,
       0,
+      rng() < 0.56 ? (rng() < 0.55 ? 1 : 3) : (rng() < 0.5 ? 0 : 2),
+    );
+  }
+
+  // A loose trail of rose petals leads from the foreground to the heart's tip.
+  for (let n = 0; n < 220; n++) {
+    const t = rng();
+    const x = Math.sin(t * Math.PI) * 0.18 + (rng() - 0.5) * (0.38 + t * 0.7);
+    const z = heartSize + 0.35 + t * 5.4 + (rng() - 0.5) * 0.45;
+    addFlower(
+      x,
+      0.12 + rng() * 0.06,
+      z,
+      flowerColours[Math.floor(rng() * flowerColours.length)],
+      0.12 + rng() * 0.12,
+      -1,
+      rng() < 0.7 ? 1 : 3,
     );
   }
 
@@ -71,9 +109,10 @@ export function createHeartGarden(scene, config) {
       x,
       0.12 + rng() * 0.22,
       z,
-      flowerColours[n % flowerColours.length],
+      flowerColours[Math.floor(rng() * flowerColours.length)],
       0.28 + rng() * 0.16,
       -1,
+      rng() < 0.5 ? 2 : 0,
     );
     n++;
   }

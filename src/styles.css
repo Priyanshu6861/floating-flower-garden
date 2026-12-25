@@ -15,7 +15,7 @@ body {
   width: 100%;
   height: 100%;
   background: #02030a;
-  color: #f6e7f1;
+  color: #fbf0f6;
   overflow: hidden;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -42,7 +42,7 @@ body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   pointer-events: none;
 }
 
@@ -53,15 +53,15 @@ body {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 8px 14px;
-  min-height: 36px;
+  padding: 9px 15px;
+  min-height: 40px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 198, 230, 0.24);
-  background: rgba(19, 10, 28, 0.58);
-  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 218, 237, 0.24);
+  background: rgba(17, 12, 24, 0.66);
+  backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(10px);
-  color: #ffe2f2;
-  font-size: 13px;
+  color: #fff0f7;
+  font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.01em;
   line-height: 1;
@@ -71,8 +71,8 @@ body {
 }
 
 .pill:hover {
-  background: rgba(44, 20, 56, 0.72);
-  border-color: rgba(255, 198, 230, 0.45);
+  background: rgba(53, 28, 58, 0.84);
+  border-color: rgba(255, 218, 237, 0.52);
 }
 
 .pill:active {
@@ -84,17 +84,14 @@ body {
   outline-offset: 2px;
 }
 
+.pill:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
 .pill-subtle {
   color: rgba(246, 224, 238, 0.85);
   border-color: rgba(255, 198, 230, 0.16);
-}
-
-.file-pill input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
 }
 
 .status {
@@ -113,6 +110,68 @@ body {
   color: #f8dce9;
   font-size: 12px;
   line-height: 1.4;
+}
+
+.story {
+  position: fixed;
+  left: 50%;
+  bottom: max(58px, calc(env(safe-area-inset-bottom) + 48px));
+  z-index: 8;
+  width: min(560px, calc(100vw - 36px));
+  padding: 18px 26px 20px;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 12px);
+  transition: opacity 900ms ease, transform 900ms ease;
+  text-shadow: 0 2px 24px rgba(4, 2, 9, 0.9);
+}
+
+.story[data-stage="title"],
+.story[data-stage="dedication"],
+.story[data-stage="closing"] {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.story-kicker {
+  margin: 0 0 8px;
+  color: rgba(255, 224, 239, 0.74);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.story h1 {
+  margin: 0;
+  color: #fff6fb;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(29px, 5vw, 46px);
+  font-weight: 400;
+  letter-spacing: 0.025em;
+  line-height: 1.12;
+}
+
+.story-message {
+  min-height: 1.6em;
+  margin: 10px 0 0;
+  color: rgba(255, 237, 246, 0.94);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(15px, 2.4vw, 19px);
+  font-style: italic;
+  line-height: 1.5;
+}
+
+.story[data-stage="title"] .story-message {
+  opacity: 0;
+}
+
+.story[data-stage="dedication"] .story-message,
+.story[data-stage="closing"] .story-message {
+  opacity: 1;
+  transition: opacity 700ms ease;
 }
 
 .hint {
@@ -159,10 +218,14 @@ body {
 }
 
 @media (max-width: 600px) {
+  .hud {
+    gap: 7px;
+  }
+
   .pill {
     padding: 8px 11px;
-    font-size: 12px;
-    min-height: 34px;
+    font-size: 11px;
+    min-height: 36px;
   }
 
   .hint {
@@ -171,11 +234,18 @@ body {
     text-align: center;
     font-size: 11px;
   }
+
+  .story {
+    bottom: max(72px, calc(env(safe-area-inset-bottom) + 62px));
+    padding: 12px 18px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .pill,
-  .hint {
+  .hint,
+  .story,
+  .story-message {
     transition: none;
   }
 }

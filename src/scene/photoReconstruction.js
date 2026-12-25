@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { samplePhotoPetals } from './photoSampler.js';
 import { createPortraitPetalAtlas } from './textures.js';
 
-function extractImagePixels(image, maxDimension = 260) {
+function extractImagePixels(image, maxDimension = 512) {
   const aspect = image.naturalWidth / image.naturalHeight;
   let width;
   let height;
@@ -124,7 +124,7 @@ export function createPhotoReconstruction(scene, cameraConfig, heartSize) {
   });
 
   function setFromImage(image, preset, isMobile) {
-    const { data, width, height } = extractImagePixels(image, 260);
+    const { data, width, height } = extractImagePixels(image, 512);
     const sampled = samplePhotoPetals(data, width, height, {
       budget: isMobile ? preset.mobileBudget : preset.desktopBudget,
       haloCount: preset.haloPetals,

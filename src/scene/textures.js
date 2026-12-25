@@ -1,53 +1,105 @@
 import * as THREE from 'three';
 
+function drawGardenPetal(ctx, cx, cy, angle, length, width, distance) {
+  ctx.save();
+  ctx.translate(cx + Math.cos(angle) * distance, cy + Math.sin(angle) * distance);
+  ctx.rotate(angle + Math.PI / 2);
+  const gradient = ctx.createLinearGradient(0, -length, 0, length * 0.2);
+  gradient.addColorStop(0, 'rgba(255,255,255,0.64)');
+  gradient.addColorStop(0.42, 'rgba(255,255,255,1)');
+  gradient.addColorStop(1, 'rgba(224,214,216,0.72)');
+  ctx.fillStyle = gradient;
+  ctx.beginPath();
+  ctx.moveTo(0, length * 0.34);
+  ctx.bezierCurveTo(-width * 0.76, length * 0.12, -width * 0.72, -length * 0.76, 0, -length);
+  ctx.bezierCurveTo(width * 0.72, -length * 0.76, width * 0.76, length * 0.12, 0, length * 0.34);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(68, 34, 62, 0.34)';
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(0, length * 0.2);
+  ctx.quadraticCurveTo(width * 0.12, -length * 0.28, 0, -length * 0.74);
+  ctx.strokeStyle = 'rgba(255,255,255,0.58)';
+  ctx.lineWidth = Math.max(1, width * 0.055);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawGardenBloom(ctx, cx, cy, design) {
+  const { rings, centerRadius = 18, centerColor = '#fff1dc', centerDots = 0 } = design;
+  for (const ring of rings) {
+    const [count, length, width, distance, rotation = 0] = ring;
+    for (let i = 0; i < count; i++) {
+      drawGardenPetal(ctx, cx, cy, (i / count) * Math.PI * 2 + rotation, length, width, distance);
+    }
+  }
+
+  const center = ctx.createRadialGradient(cx - 4, cy - 5, 1, cx, cy, centerRadius);
+  center.addColorStop(0, '#ffffff');
+  center.addColorStop(0.68, centerColor);
+  center.addColorStop(1, 'rgba(255,245,228,0.08)');
+  ctx.fillStyle = center;
+  ctx.beginPath();
+  ctx.arc(cx, cy, centerRadius, 0, Math.PI * 2);
+  ctx.fill();
+
+  for (let i = 0; i < centerDots; i++) {
+    const angle = (i / centerDots) * Math.PI * 2;
+    ctx.fillStyle = 'rgba(255,255,255,0.82)';
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(angle) * centerRadius * 0.55, cy + Math.sin(angle) * centerRadius * 0.55, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 /**
- * 2x2 blossom atlas with warm golden centers for the fairy-light heart garden.
+ * Rose, peony, daisy, and camellia forms in a compact atlas for batched garden flowers.
  */
 export function createGardenFlowerAtlas() {
   const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
+  canvas.width = 1024;
+  canvas.height = 1024;
   const ctx = canvas.getContext('2d');
 
-  const shapes = [
-    [5, 0.42],
-    [12, 0.2],
-    [8, 0.3],
-    [6, 0.38],
+  const designs = [
+    { rings: [[16, 88, 38, 44, 0.12], [12, 64, 34, 25, 0.34], [8, 40, 25, 8, 0.1]], centerRadius: 23 },
+    { rings: [[18, 82, 43, 43, 0], [14, 62, 37, 24, 0.22], [10, 41, 27, 7, 0.4]], centerRadius: 20, centerColor: '#f6e6e2' },
+    { rings: [[18, 102, 17, 23, 0.08], [10, 48, 18, 8, 0]], centerRadius: 26, centerColor: '#fff0d4', centerDots: 18 },
+    { rings: [[14, 84, 47, 42, 0.2], [12, 61, 39, 23, 0], [8, 40, 29, 7, 0.28]], centerRadius: 22, centerColor: '#f9e3df' },
   ];
 
-  shapes.forEach(([petalCount, widthRatio], index) => {
-    const cx = (index % 2) * 128 + 64;
-    const cy = Math.floor(index / 2) * 128 + 64;
-
-    for (let k = 0; k < petalCount; k++) {
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate((k / petalCount) * Math.PI * 2);
-      const grad = ctx.createLinearGradient(0, 0, 0, -56);
-      grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
-      grad.addColorStop(0.72, 'rgba(255, 255, 255, 0.88)');
-      grad.addColorStop(1, 'rgba(255, 255, 255, 0.32)');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.ellipse(0, -30, 56 * widthRatio, 27, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    const core = ctx.createRadialGradient(cx, cy, 1, cx, cy, 11);
-    core.addColorStop(0, '#ffe399');
-    core.addColorStop(1, '#ffd05e');
-    ctx.fillStyle = core;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 9.5, 0, Math.PI * 2);
-    ctx.fill();
+  designs.forEach((design, index) => {
+    const cellSize = canvas.width / 2;
+    const cx = (index % 2) * cellSize + cellSize / 2;
+    const cy = Math.floor(index / 2) * cellSize + cellSize / 2;
+    drawGardenBloom(ctx, cx, cy, design);
   });
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
   tex.needsUpdate = true;
   return tex;
+}
+
+export function createRoseBloomTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  drawGardenBloom(ctx, 128, 128, {
+    rings: [[13, 47, 21, 23, 0.04], [10, 35, 18, 13, 0.28], [7, 23, 14, 4, 0.16]],
+    centerRadius: 11,
+  });
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+  return texture;
 }
 
 /**

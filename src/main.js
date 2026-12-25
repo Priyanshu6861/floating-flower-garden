@@ -14,10 +14,12 @@ import {
   GARDEN_CONFIG,
   PHOTO_URL,
   QUALITY_PRESETS,
+  STORY_CONFIG,
   TIMELINE,
 } from './config.js';
 import { createButterflies } from './scene/butterflies.js';
 import { createCameraDirector } from './scene/cameraDirector.js';
+import { createGardenDecor } from './scene/gardenDecor.js';
 import { createHeartGarden } from './scene/heartGarden.js';
 import { createPhotoReconstruction } from './scene/photoReconstruction.js';
 import { createSkyAndGround } from './scene/skyAndGround.js';
@@ -25,13 +27,17 @@ import { createSkyAndGround } from './scene/skyAndGround.js';
 const canvas = document.getElementById('scene');
 const replayBtn = document.getElementById('replay');
 const toggleBtn = document.getElementById('toggle-mode');
-const photoInput = document.getElementById('photo-input');
 const detailBtn = document.getElementById('detail-btn');
 const statusEl = document.getElementById('status');
 const hintEl = document.getElementById('hint');
 const fallbackEl = document.getElementById('fallback');
+const storyEl = document.getElementById('story');
+const storyTitleEl = document.getElementById('story-title');
+const storyMessageEl = document.getElementById('story-message');
 
 let statusTimer = null;
+let storyTimer = null;
+let storyStage = 'title';
 function showStatus(message, autoHideMs = 4200) {
   if (statusTimer) {
     window.clearTimeout(statusTimer);
@@ -44,6 +50,39 @@ function showStatus(message, autoHideMs = 4200) {
       statusEl.hidden = true;
     }, autoHideMs);
   }
+}
+
+function startStory() {
+  if (storyTimer) {
+    window.clearTimeout(storyTimer);
+  }
+
+  storyStage = 'title';
+  storyTitleEl.textContent = STORY_CONFIG.title;
+  storyMessageEl.textContent = '';
+  storyEl.dataset.stage = storyStage;
+  storyTimer = window.setTimeout(() => {
+    if (storyStage === 'title') {
+      storyStage = 'dedication';
+      storyMessageEl.textContent = STORY_CONFIG.dedication;
+      storyEl.dataset.stage = storyStage;
+    }
+  }, STORY_CONFIG.titleSeconds * 1000);
+}
+
+function finishStory() {
+  if (storyStage === 'closing') {
+    return;
+  }
+
+  if (storyTimer) {
+    window.clearTimeout(storyTimer);
+    storyTimer = null;
+  }
+  storyStage = 'closing';
+  storyTitleEl.textContent = STORY_CONFIG.title;
+  storyMessageEl.textContent = STORY_CONFIG.closing;
+  storyEl.dataset.stage = storyStage;
 }
 
 function createRenderer() {
@@ -103,7 +142,7 @@ function startApp() {
   controls.dampingFactor = 0.06;
   controls.enablePan = false;
   controls.minDistance = 3.2;
-  controls.maxDistance = 34;
+  controls.maxDistance = 48;
   controls.maxPolarAngle = Math.PI * 0.495;
   controls.enabled = false;
 
@@ -120,6 +159,7 @@ function startApp() {
 
   const skyAndGround = createSkyAndGround(scene);
   const heartGarden = createHeartGarden(scene, GARDEN_CONFIG);
+  const gardenDecor = createGardenDecor(scene, GARDEN_CONFIG);
   const butterflies = createButterflies(
     scene,
     BUTTERFLY_CONFIG,
@@ -156,6 +196,7 @@ function startApp() {
 
     const vFovRad = THREE.MathUtils.degToRad(camera.fov);
     pixelScale = (height * dpr) / (2 * Math.tan(vFovRad * 0.5));
+    director.refreshViewFraming();
   }
   resize();
   window.addEventListener('resize', resize);
@@ -184,13 +225,14 @@ function startApp() {
   });
 
   replayBtn.addEventListener('click', () => {
+    startStory();
     director.startReplay(photoReconstruction.hasPortrait());
     syncModeButton();
   });
 
   toggleBtn.addEventListener('click', () => {
     if (!photoReconstruction.hasPortrait()) {
-      showStatus('Load a photo first to gather the flowers into a portrait.');
+      showStatus('The portrait is still preparing. Try again in a moment.');
       return;
     }
     const nextPortrait = !director.getDesiredMode();
@@ -208,26 +250,6 @@ function startApp() {
     }
   });
 
-  photoInput.addEventListener('change', async (event) => {
-    const file = event.target.files?.[0];
-    if (!file) {
-      return;
-    }
-    const objectUrl = URL.createObjectURL(file);
-    try {
-      const img = await loadImage(objectUrl);
-      loadedImage = img;
-      rebuildPortrait(img, { replay: true });
-      showStatus('Flowers are gathering into your selected photo.', 3200);
-    } catch (error) {
-      console.error(error);
-      showStatus('Could not decode that image. Please try a JPG, PNG, or WebP file.');
-    } finally {
-      URL.revokeObjectURL(objectUrl);
-      photoInput.value = '';
-    }
-  });
-
   canvas.addEventListener('webglcontextlost', (event) => {
     event.preventDefault();
     showStatus('Graphics context lost. Waiting for recovery…', 0);
@@ -238,6 +260,7 @@ function startApp() {
   });
 
   // Start entrance spiral immediately while loading the default portrait in parallel.
+  startStory();
   director.startReplay(true);
   syncModeButton();
 
@@ -250,7 +273,7 @@ function startApp() {
       console.error(error);
       director.setMode(false);
       syncModeButton();
-      showStatus('Default portrait not found — choose one with "Try another photo".', 0);
+      showStatus('The garden portrait could not be loaded. Check the bundled portrait image.', 0);
     });
 
   const startTime = performance.now();
@@ -258,6 +281,9 @@ function startApp() {
     const now = performance.now();
     const elapsed = (now - startTime) / 1000;
     const gather = director.update(now, photoReconstruction.hasPortrait());
+    if (director.isFree() && photoReconstruction.hasPortrait() && gather >= 0.995) {
+      finishStory();
+    }
 
     skyAndGround.update(elapsed, pixelScale);
     heartGarden.update(elapsed, gather, pixelScale);
@@ -273,6 +299,7 @@ function startApp() {
     controls.dispose();
     skyAndGround.dispose();
     heartGarden.dispose();
+    gardenDecor.dispose();
     butterflies.dispose();
     photoReconstruction.dispose();
     composer.dispose();

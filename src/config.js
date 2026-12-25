@@ -1,19 +1,30 @@
 export const PHOTO_URL = `${import.meta.env.BASE_URL}images/partner-photo.jpg`;
 
+// Keep the dedication copy here so it is simple to personalize before publishing.
+export const STORY_CONFIG = {
+  title: 'For you',
+  dedication: 'You make every ordinary day bloom.',
+  closing: 'May this little garden remind you how loved you are.',
+  titleSeconds: 2.8,
+};
+
 export const GARDEN_CONFIG = {
   heartSize: 5.2,
-  rimCount: 460,
-  heartFlowers: 3600,
-  meadowFlowers: 2600,
+  rimCount: 720,
+  heartFlowers: 5200,
+  meadowFlowers: 3200,
   blinkSpeed: 2.2,
-  rimColour: '#fff8fc',
+  rimColour: '#fff8fb',
   flowerColours: [
-    '#ff5d96',
-    '#ffba4f',
-    '#be6eff',
-    '#5c98ff',
-    '#ff86df',
-    '#fff1c8',
+    '#f52f58', // ruby red
+    '#ff3eaa', // hot pink
+    '#c044ff', // violet
+    '#5b76ff', // sapphire blue
+    '#ff7043', // orange coral
+    '#ffad24', // amber gold
+    '#fff0bd', // warm ivory
+    '#d92f8e', // magenta
+    '#8d4de8', // amethyst
   ],
 };
 
@@ -71,9 +82,9 @@ export const QUALITY_PRESETS = [
     id: 'detailed',
     label: 'Detailed',
     desktopBudget: 28000,
-    mobileBudget: 16500,
+    mobileBudget: 28000,
     haloPetals: 560,
   },
 ];
 
-export const DEFAULT_PRESET_INDEX = 1;
+export const DEFAULT_PRESET_INDEX = 2;
